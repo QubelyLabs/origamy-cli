@@ -44,10 +44,11 @@ const (
 	// view-in-browser links and the email sender-name rule, and 0.1.28's
 	// page-builder pages, catalog checkout, event tickets, staff-entered
 	// submissions for scanned paper forms and ClickHouse metric_log turned
-	// off. On Kubernetes `origamy
+	// off, and 0.1.29's customer inbox (email, website chat, WhatsApp/SMS,
+	// Messenger/Instagram). On Kubernetes `origamy
 	// upgrade` resolves the latest published chart at run time, so there this
 	// pin only governs a fresh install; on Docker it is also upgrade's default.
-	helmVersion = "0.1.28"
+	helmVersion = "0.1.29"
 	namespace   = "origamy-dp"
 	release     = "odp"
 )
