@@ -45,10 +45,12 @@ const (
 	// page-builder pages, catalog checkout, event tickets, staff-entered
 	// submissions for scanned paper forms and ClickHouse metric_log turned
 	// off, and 0.1.29's customer inbox (email, website chat, WhatsApp/SMS,
-	// Messenger/Instagram). On Kubernetes `origamy
+	// Messenger/Instagram), and 0.1.30's Origamy SMS on by default for a
+	// workspace with no SMS provider of its own (MANAGED_SMS_ENABLED) and
+	// subscription topics. On Kubernetes `origamy
 	// upgrade` resolves the latest published chart at run time, so there this
 	// pin only governs a fresh install; on Docker it is also upgrade's default.
-	helmVersion = "0.1.29"
+	helmVersion = "0.1.30"
 	namespace   = "origamy-dp"
 	release     = "odp"
 )
