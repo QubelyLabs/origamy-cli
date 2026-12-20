@@ -52,7 +52,7 @@ const (
 	// STOP and START replies on the suppression list. On Kubernetes `origamy
 	// upgrade` resolves the latest published chart at run time, so there this
 	// pin only governs a fresh install; on Docker it is also upgrade's default.
-	helmVersion = "0.1.32"
+	helmVersion = "0.1.33"
 	namespace   = "origamy-dp"
 	release     = "odp"
 )
