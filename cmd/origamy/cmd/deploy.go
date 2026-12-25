@@ -49,10 +49,12 @@ const (
 	// workspace with no SMS provider of its own (MANAGED_SMS_ENABLED) and
 	// subscription topics, and 0.1.31's inbox assistant, chat files and email
 	// rating links on self-hosted planes (each off until set), and 0.1.32's SMS
-	// STOP and START replies on the suppression list. On Kubernetes `origamy
-	// upgrade` resolves the latest published chart at run time, so there this
-	// pin only governs a fresh install; on Docker it is also upgrade's default.
-	helmVersion = "0.1.33"
+	// STOP and START replies on the suppression list, and 0.1.34's AI
+	// broadcasts that become drafts when approved and an AI switch that stops
+	// the background drafts. On Kubernetes `origamy upgrade` resolves the
+	// latest published chart at run time, so there this pin only governs a
+	// fresh install; on Docker it is also upgrade's default.
+	helmVersion = "0.1.34"
 	namespace   = "origamy-dp"
 	release     = "odp"
 )
