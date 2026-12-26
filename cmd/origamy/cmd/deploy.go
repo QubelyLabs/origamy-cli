@@ -51,10 +51,11 @@ const (
 	// rating links on self-hosted planes (each off until set), and 0.1.32's SMS
 	// STOP and START replies on the suppression list, and 0.1.34's AI
 	// broadcasts that become drafts when approved and an AI switch that stops
-	// the background drafts. On Kubernetes `origamy upgrade` resolves the
-	// latest published chart at run time, so there this pin only governs a
-	// fresh install; on Docker it is also upgrade's default.
-	helmVersion = "0.1.34"
+	// the background drafts, and 0.1.35's business facts and suggested
+	// answers for the inbox assistant. On Kubernetes `origamy upgrade`
+	// resolves the latest published chart at run time, so there this pin only
+	// governs a fresh install; on Docker it is also upgrade's default.
+	helmVersion = "0.1.35"
 	namespace   = "origamy-dp"
 	release     = "odp"
 )
