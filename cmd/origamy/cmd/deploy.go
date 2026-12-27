@@ -52,10 +52,13 @@ const (
 	// STOP and START replies on the suppression list, and 0.1.34's AI
 	// broadcasts that become drafts when approved and an AI switch that stops
 	// the background drafts, and 0.1.35's business facts and suggested
-	// answers for the inbox assistant. On Kubernetes `origamy upgrade`
-	// resolves the latest published chart at run time, so there this pin only
-	// governs a fresh install; on Docker it is also upgrade's default.
-	helmVersion = "0.1.35"
+	// answers for the inbox assistant, and 0.1.36's inbox imports, search and
+	// writing help (importing from Crisp needs ONBOARDING_ENCRYPTION_KEY,
+	// generated once by deploy/upgrade on Docker). On Kubernetes
+	// `origamy upgrade` resolves the latest published chart at run time, so
+	// there this pin only governs a fresh install; on Docker it is also
+	// upgrade's default.
+	helmVersion = "0.1.36"
 	namespace   = "origamy-dp"
 	release     = "odp"
 )
