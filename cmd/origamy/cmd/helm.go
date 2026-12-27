@@ -791,6 +791,9 @@ type dockerEnvParams struct {
 	// EngagementSecret signs delivery-event callbacks and webhooks (see
 	// existingOrRandomHex); the CLI generates it once and carries it forward.
 	EngagementSecret string
+	// OnboardingKey encrypts task links and Crisp import tokens in the bundled
+	// Postgres, and derives the workflow-engine's internal API token.
+	OnboardingKey string
 }
 
 // renderDockerEnv writes the .env the served compose bundle expects. The
@@ -839,6 +842,8 @@ func renderDockerEnv(p dockerEnvParams) string {
 	b.WriteString("# Delivery events: ENGAGEMENT_SECRET signs provider callbacks and webhooks (generated here) — NEVER change it.\n# CONTROL_PLANE_PUBLIC_URL is where providers call back (the control plane's public origin).\n")
 	w("ENGAGEMENT_SECRET", p.EngagementSecret)
 	w("CONTROL_PLANE_PUBLIC_URL", base)
+	b.WriteString("# Encrypts task links and Crisp import tokens in Postgres (generated here) — NEVER change it.\n")
+	w("ONBOARDING_ENCRYPTION_KEY", p.OnboardingKey)
 	if p.MTLS {
 		b.WriteString("# mTLS client identity for the tunnel (written to ./certs; the agent renews it in place).\n")
 		w("TUNNEL_TLS_CERT", "/certs/tls.crt")

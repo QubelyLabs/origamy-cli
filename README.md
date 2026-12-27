@@ -318,6 +318,10 @@ disturb the core.
   value already there: rotating it breaks callbacks and webhooks already issued.
   `.env` also gets `CONTROL_PLANE_PUBLIC_URL` (the control plane's public origin).
   On Kubernetes the chart creates and keeps the secret in-cluster.
+- Docker onboarding key: `ONBOARDING_ENCRYPTION_KEY` (32 random bytes, hex)
+  encrypts task links and Crisp import tokens in the bundled Postgres and derives
+  the workflow-engine's internal API token. It is generated once and kept in the
+  same way; changing it leaves what it encrypted unreadable.
 
 ## Config signing
 

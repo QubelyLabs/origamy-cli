@@ -72,48 +72,67 @@ func TestExistingOrRandomHex(t *testing.T) {
 	}
 }
 
-func TestBackfillEngagementSecret(t *testing.T) {
+func TestBackfillDockerSecrets(t *testing.T) {
+	keys := []string{"ENGAGEMENT_SECRET", "ONBOARDING_ENCRYPTION_KEY"}
 	for _, tc := range []struct {
 		name, env string
-		want      string // "" = generated (64 hex); else kept as is
+		kept      map[string]string // the values that must stay; the rest are generated
 	}{
-		{"absent", "DATA_PLANE_ID=dp-1\n", ""},
-		{"blank", "ENGAGEMENT_SECRET=\nDATA_PLANE_ID=dp-1\n", ""},
-		{"set", "ENGAGEMENT_SECRET=issued\nDATA_PLANE_ID=dp-1\n", "issued"},
-		{"quoted", "ENGAGEMENT_SECRET=\"issued\"\n", "issued"},
+		{"absent", "DATA_PLANE_ID=dp-1\n", nil},
+		{"blank", "ENGAGEMENT_SECRET=\nONBOARDING_ENCRYPTION_KEY=\nDATA_PLANE_ID=dp-1\n", nil},
+		// What every plane from before the onboarding key has.
+		{"only engagement set", "ENGAGEMENT_SECRET=issued\nDATA_PLANE_ID=dp-1\n", map[string]string{"ENGAGEMENT_SECRET": "issued"}},
+		{"both set", "ENGAGEMENT_SECRET=issued\nONBOARDING_ENCRYPTION_KEY=mine\nDATA_PLANE_ID=dp-1\n", map[string]string{"ENGAGEMENT_SECRET": "issued", "ONBOARDING_ENCRYPTION_KEY": "mine"}},
+		{"quoted", "ENGAGEMENT_SECRET=\"issued\"\nONBOARDING_ENCRYPTION_KEY='mine'\nDATA_PLANE_ID=dp-1\n", map[string]string{"ENGAGEMENT_SECRET": "issued", "ONBOARDING_ENCRYPTION_KEY": "mine"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			env := filepath.Join(t.TempDir(), ".env")
 			writeFile(t, env, tc.env)
-			notes, err := backfillEngagementSecret(env)
+			notes, err := backfillDockerSecrets(env)
 			if err != nil {
 				t.Fatal(err)
 			}
-			got := dotenvValue(env, "ENGAGEMENT_SECRET")
-			if tc.want != "" {
-				if got != tc.want || len(notes) != 0 || readFile(t, env) != tc.env {
-					t.Fatalf("an issued secret was touched: %q, notes %q\n%s", got, notes, readFile(t, env))
+			if len(notes) != len(keys)-len(tc.kept) {
+				t.Fatalf("one note per generated secret: %q", notes)
+			}
+			if len(tc.kept) == len(keys) && readFile(t, env) != tc.env {
+				t.Fatalf("a complete .env was rewritten:\n%s", readFile(t, env))
+			}
+			got := map[string]string{}
+			for _, k := range keys {
+				got[k] = dotenvValue(env, k)
+				if want, ok := tc.kept[k]; ok {
+					if got[k] != want {
+						t.Fatalf("%s was changed to %q", k, got[k])
+					}
+					continue
 				}
-				return
+				if raw, err := hex.DecodeString(got[k]); err != nil || len(raw) != 32 {
+					t.Fatalf("%s: generated %q", k, got[k])
+				}
+				if strings.Contains(strings.Join(notes, "\n"), got[k]) {
+					t.Fatalf("a note shows the secret: %q", notes)
+				}
+				if strings.Count(readFile(t, env), k+"=") != 1 {
+					t.Fatalf("%s duplicated:\n%s", k, readFile(t, env))
+				}
 			}
-			if raw, err := hex.DecodeString(got); err != nil || len(raw) != 32 {
-				t.Fatalf("generated %q", got)
+			if got[keys[0]] == got[keys[1]] {
+				t.Fatal("the two secrets are the same")
 			}
-			if len(notes) != 1 || strings.Contains(notes[0], got) {
-				t.Fatalf("one note, without the secret: %q", notes)
+			if !strings.Contains(readFile(t, env), "DATA_PLANE_ID=dp-1\n") {
+				t.Fatalf("other lines moved:\n%s", readFile(t, env))
 			}
-			if !strings.Contains(readFile(t, env), "DATA_PLANE_ID=dp-1\n") || strings.Count(readFile(t, env), "ENGAGEMENT_SECRET=") != 1 {
-				t.Fatalf("other lines moved or key duplicated:\n%s", readFile(t, env))
-			}
-			// The next upgrade finds it and changes nothing.
-			again, err := backfillEngagementSecret(env)
-			if err != nil || len(again) != 0 || dotenvValue(env, "ENGAGEMENT_SECRET") != got {
-				t.Fatalf("second run: %q, %v, %q", again, err, dotenvValue(env, "ENGAGEMENT_SECRET"))
+			// The next upgrade finds them and changes nothing.
+			before := readFile(t, env)
+			again, err := backfillDockerSecrets(env)
+			if err != nil || len(again) != 0 || readFile(t, env) != before {
+				t.Fatalf("second run: %q, %v\n%s", again, err, readFile(t, env))
 			}
 		})
 	}
-	if _, err := backfillEngagementSecret(filepath.Join(t.TempDir(), "missing.env")); err == nil {
-		t.Fatal("a missing .env must be an error, not a silent skip")
+	if _, err := backfillDockerSecrets(filepath.Join(t.TempDir(), "missing.env")); err == nil {
+		t.Fatal("a missing .env must be an error")
 	}
 }
 
@@ -319,7 +338,7 @@ func TestRenderDockerEnv(t *testing.T) {
 		DataPlaneID: "dp-1", AuthToken: "dpt_x", ImageTag: "0.1.17", Preset: "starter",
 		Profiles: []string{"full", "ingress"}, IngestDomain: "events.acme.com",
 		RedisPw: "r", NatsPw: "n", ClickHousePw: "c", DBPw: "d",
-		OrchKEK: "kek", OrchToken: "tok", AIEnabled: true, MTLS: true, EngagementSecret: "eng",
+		OrchKEK: "kek", OrchToken: "tok", AIEnabled: true, MTLS: true, EngagementSecret: "eng", OnboardingKey: "onb",
 	})
 	// Every key the served compose bundle reads without a default, plus the
 	// FULL endpoint paths config-sync/telemetry expect (not the bare base URL).
@@ -333,7 +352,7 @@ func TestRenderDockerEnv(t *testing.T) {
 		"DP_REDIS_PASSWORD=r\n", "NATS_PASSWORD=n\n", "CLICKHOUSE_PASSWORD=c\n", "DB_PASSWORD=d\n",
 		"ORCH_KEK=kek\n", "ORCH_ENGINE_API_TOKEN=tok\n", "ORCHESTRATOR_ENGINE_URL=" + orchestratorEngineURL + "\n",
 		"TUNNEL_TLS_CERT=/certs/tls.crt\n", "TUNNEL_TLS_KEY=/certs/tls.key\n",
-		"ENGAGEMENT_SECRET=eng\n", "CONTROL_PLANE_PUBLIC_URL=https://v1.origamy.io\n",
+		"ENGAGEMENT_SECRET=eng\n", "ONBOARDING_ENCRYPTION_KEY=onb\n", "CONTROL_PLANE_PUBLIC_URL=https://v1.origamy.io\n",
 	} {
 		if !strings.Contains(env, want) {
 			t.Errorf("missing %q in:\n%s", want, env)

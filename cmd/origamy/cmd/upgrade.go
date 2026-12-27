@@ -1507,9 +1507,10 @@ func upgradeDocker(version, channel string, enableAI, disableAI, requireSigned, 
 	if err != nil {
 		return fail("Could not update .env.", err.Error())
 	}
-	// Delivery events: an .env from before them has no signing secret. It is
-	// generated once here and kept by every later deploy and upgrade.
-	notes, err = backfillEngagementSecret(envPath)
+	// An .env from before delivery events or Crisp imports has no secret for
+	// them. Each is generated once here and kept by every later deploy and
+	// upgrade.
+	notes, err = backfillDockerSecrets(envPath)
 	for _, n := range notes {
 		ui.Step("%s", n)
 	}
