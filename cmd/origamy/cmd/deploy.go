@@ -1327,6 +1327,9 @@ func applyDocker(tok *token.Enrollment, keyPEM []byte, p *dockerPlan) error {
 		// Delivery-event signing key: generated once, then kept (a new one
 		// would stop the callbacks and webhooks already issued from verifying).
 		EngagementSecret: existingOrRandomHex(".env", "ENGAGEMENT_SECRET"),
+		// Generated once, then kept: a new one could not read what this one
+		// encrypted in the bundled Postgres.
+		OnboardingKey: existingOrRandomHex(".env", "ONBOARDING_ENCRYPTION_KEY"),
 	})
 	// Keep whatever else the operator put in the old .env (rate limits, CORS,
 	// an opt-in LLM key): only the keys the CLI owns are rewritten.

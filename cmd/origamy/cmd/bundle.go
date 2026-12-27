@@ -248,24 +248,33 @@ func backfillDockerEnv(dir, envPath, base string) ([]string, error) {
 	return notes, nil
 }
 
-// backfillEngagementSecret gives an .env from before delivery events an
-// ENGAGEMENT_SECRET, the HMAC key behind the SMS callback tokens and the
-// per-domain Envelope webhook secrets (the bundle's workflow-engine reads it).
-// A value already set, quoted or not, is never touched: rotating it would
-// stop the callbacks and webhooks already issued from verifying. The value is
-// not printed. It returns a line when it added one.
-func backfillEngagementSecret(envPath string) ([]string, error) {
-	if dotenvValue(envPath, "ENGAGEMENT_SECRET") != "" {
-		return nil, nil
+// backfillDockerSecrets gives an .env from before them the secrets the bundle's
+// workflow-engine needs: ENGAGEMENT_SECRET, the HMAC key behind the SMS callback
+// tokens and the per-domain Envelope webhook secrets, and
+// ONBOARDING_ENCRYPTION_KEY, which encrypts task links and Crisp import tokens
+// in Postgres and derives the engine's internal API token. A value already set,
+// quoted or not, is never touched: rotating it would stop the callbacks and
+// webhooks already issued from verifying, or leave what it encrypted
+// unreadable. The values are not printed. It returns a line for each it added.
+func backfillDockerSecrets(envPath string) ([]string, error) {
+	var notes []string
+	for _, s := range []struct{ key, use string }{
+		{"ENGAGEMENT_SECRET", "signs delivery-event callbacks and webhooks"},
+		{"ONBOARDING_ENCRYPTION_KEY", "encrypts task links and Crisp import tokens"},
+	} {
+		if dotenvValue(envPath, s.key) != "" {
+			continue
+		}
+		secret := randomHex32()
+		if secret == "" {
+			continue
+		}
+		if err := setEnvVar(envPath, s.key, secret); err != nil {
+			return notes, err
+		}
+		notes = append(notes, "Generated "+s.key+" in .env ("+s.use+"; keep it, never change it).")
 	}
-	secret := randomHex32()
-	if secret == "" {
-		return nil, nil
-	}
-	if err := setEnvVar(envPath, "ENGAGEMENT_SECRET", secret); err != nil {
-		return nil, err
-	}
-	return []string{"Generated ENGAGEMENT_SECRET in .env (signs delivery-event callbacks and webhooks; keep it, never change it)."}, nil
+	return notes, nil
 }
 
 // isBareURL reports whether v is an http(s) URL with no path.
